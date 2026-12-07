@@ -1,0 +1,15 @@
+[project]
+name = "pc_free_model_router_lite"
+layer = "layer1_core_platform"
+layer_code = "L1"
+version = "0.1.0"
+engagement_tier = "internal-adjacent"
+license_posture = "osi-permissive"
+license = "MIT"
+spec = "docs/subsystems/layer1_core_platform/pc_free_model_router_lite.md"
+
+[surfaces]
+ui = { status = "none", target = "none" }
+tui = { status = "none", target = "none" }
+cli = { status = "active", target = "python-stdlib" }
+mcp = { status = "optional", target = "stdio-jsonrpc" }

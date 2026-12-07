@@ -1,0 +1,44 @@
+[project]
+name = "pc_free_model_router_lite"
+version = "0.1.0"
+
+encryption_passphrase = "change-this-in-production"
+encryption_salt = "pc-free-router-salt"
+db_path = "data/router.db"
+
+[[providers]]
+name = "openrouter"
+tier = "free"
+data_tier = "oss"
+capabilities = ["chat"]
+base_url = "https://openrouter.ai/api"
+api_key_env = "OPENROUTER_API_KEY"
+max_tokens = 4096
+cost_per_1k_tokens_cents = 0
+daily_quota_tokens = 100000
+
+[[providers]]
+name = "groq"
+tier = "free"
+data_tier = "oss"
+capabilities = ["chat"]
+base_url = "https://api.groq.com/openai"
+api_key_env = "GROQ_API_KEY"
+max_tokens = 8192
+cost_per_1k_tokens_cents = 0
+daily_quota_tokens = 100000
+
+[[providers]]
+name = "ollama"
+tier = "free"
+data_tier = "oss"
+capabilities = ["chat"]
+base_url = "http://localhost:11434"
+max_tokens = 4096
+cost_per_1k_tokens_cents = 0
+daily_quota_tokens = 1000000
+
+[wordpress]
+base_url = "https://example.com"
+username = "user"
+app_password = "app-password"
