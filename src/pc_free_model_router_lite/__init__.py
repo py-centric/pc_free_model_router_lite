@@ -15,9 +15,11 @@ from .adapters import (
 )
 from .cli import app, main
 from .domain import (
+    BrowserPort,
     ChatChunk,
     ChatRequest,
     ChatResponse,
+    ConfigPort,
     DataTier,
     JSONOutput,
     Message,
@@ -33,9 +35,6 @@ from .domain import (
     make_json_output,
 )
 from .ports import (
-    BrowserPort,
-    CLICommandPort,
-    ConfigPort,
     FailoverEnginePort,
     HTTPRequestPort,
     PIIGuardPort,
@@ -49,7 +48,6 @@ __version__ = "0.1.0"
 
 __all__ = [
     "BrowserPort",
-    "CLICommandPort",
     "ChatChunk",
     "ChatRequest",
     "ChatResponse",

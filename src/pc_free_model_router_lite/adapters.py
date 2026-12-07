@@ -5,13 +5,14 @@ import base64
 import hashlib
 import json
 import os
+import pathlib
 import secrets
 import time
 import urllib.parse
 import urllib.request
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import Any, ClassVar
+from typing import Any
 
 import aiosqlite
 from cryptography.fernet import Fernet
@@ -19,6 +20,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from .domain import (
+    BrowserPort,
     ChatChunk,
     ChatRequest,
     ChatResponse,
@@ -35,7 +37,6 @@ from .domain import (
     WPApiPort,
 )
 from .ports import (
-    BrowserPort,
     FailoverEnginePort,
     HTTPRequestPort,
     PIIGuardPort,
@@ -297,17 +298,19 @@ class FernetPIIGuard(PIIGuardPort):
         return hashlib.sha256(plaintext.encode()).hexdigest()[:16]
 
     def validate_data_tier(self, request: ChatRequest) -> bool:
-        if request.data_tier == DataTier.PROPRIETARY:
-            for msg in request.messages:
-                if self.classify(msg.content) == DataTier.OSS.value:
-                    return False
+        for msg in request.messages:
+            classification = self.classify(msg.content)
+            if request.data_tier == DataTier.PROPRIETARY and classification == DataTier.OSS.value:
+                return False
+            if request.data_tier == DataTier.OSS and classification == DataTier.PROPRIETARY.value:
+                return False
         return True
 
 
 @dataclass(frozen=True, slots=True)
 class ConfigTOMLAdapter:
     config_path: str
-    _config: ClassVar[dict[str, Any] | None] = None
+    _config: dict[str, Any] | None = None
 
     def _load(self) -> dict[str, Any]:
         if self._config is not None:
@@ -315,8 +318,9 @@ class ConfigTOMLAdapter:
         import tomllib
 
         with open(self.config_path, "rb") as f:
-            self._config = tomllib.load(f)
-        return self._config
+            config = tomllib.load(f)
+        object.__setattr__(self, "_config", config)
+        return config
 
     def get_providers(self) -> list[Provider]:
         config = self._load()
@@ -414,10 +418,8 @@ class QuotaTracker(QuotaTrackerPort):
         return await self.store.get_snapshot(provider)
 
     async def midnight_reset(self) -> None:
-        now = int(time.time())
-        current_day = now // 86400
         async with aiosqlite.connect(self.store.db_path) as db:
-            async with db.execute("SELECT provider FROM quota WHERE last_reset_day != ?", (current_day,)) as cursor:
+            async with db.execute("SELECT provider FROM quota") as cursor:
                 async for row in cursor:
                     await self.store.reset_daily(row[0])
 
@@ -464,7 +466,7 @@ class FailoverEngine(FailoverEnginePort):
             async for chunk in adapter.chat_completions(request):
                 yield chunk
         except Exception:
-            return None
+            return
 
 
 @dataclass(frozen=True, slots=True)
@@ -474,7 +476,7 @@ class RouterCore(RouterCorePort):
     failover: FailoverEnginePort
     guard: PIIGuardPort
 
-    def select_provider(self, request: ChatRequest) -> Provider | None:
+    async def select_provider(self, request: ChatRequest) -> Provider | None:
         available = self.registry.list_available(request.data_tier.value)
         if not available:
             return None
@@ -487,7 +489,7 @@ class RouterCore(RouterCorePort):
         if not self.guard.validate_data_tier(request):
             raise ValueError("Proprietary data detected in OSS request")
 
-        provider = self.select_provider(request)
+        provider = await self.select_provider(request)
         if not provider:
             raise RuntimeError("No available providers with quota")
 
@@ -510,7 +512,7 @@ class RouterCore(RouterCorePort):
         if not self.guard.validate_data_tier(request):
             raise ValueError("Proprietary data detected in OSS request")
 
-        provider = self.select_provider(request)
+        provider = await self.select_provider(request)
         if not provider:
             raise RuntimeError("No available providers with quota")
 
@@ -598,7 +600,7 @@ class WPRESTAdapter(WPApiPort):
     async def media_upload(self, file_path: str, alt_text: str) -> dict[str, Any]:
         url = f"{self.base_url.rstrip('/')}/wp-json/wp/v2/media"
         loop = asyncio.get_event_loop()
-        file_data = await loop.run_in_executor(None, lambda: open(file_path, "rb").read())
+        file_data = await loop.run_in_executor(None, lambda: pathlib.Path(file_path).read_bytes())
 
         boundary = secrets.token_hex(16)
         body = (

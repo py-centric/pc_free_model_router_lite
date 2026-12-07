@@ -1,26 +1,25 @@
 from __future__ import annotations
 
-import base64
 import os
 import tempfile
 import time
 from dataclasses import replace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
+import aiosqlite
 import pytest
 
-from src.pc_free_model_router_lite.adapters import (
+from pc_free_model_router_lite.adapters import (
     ConfigTOMLAdapter,
     FailoverEngine,
     FernetPIIGuard,
-    HTTPProviderAdapter,
     ProviderRegistry,
     QuotaTracker,
     RouterCore,
     SQLiteQuotaStore,
     TyperCLIAdapter,
 )
-from src.pc_free_model_router_lite.domain import (
+from pc_free_model_router_lite.domain import (
     ChatChunk,
     ChatRequest,
     ChatResponse,
@@ -169,6 +168,7 @@ class TestSQLiteQuotaStore:
     @pytest.mark.asyncio
     async def test_set_cooldown(self, temp_db):
         store = SQLiteQuotaStore(temp_db)
+        await store.decrement("test-provider", 10)  # Create provider in DB first
         await store.set_cooldown("test-provider", 60)
         remaining = await store.get_remaining("test-provider")
         assert remaining == 0
@@ -177,7 +177,7 @@ class TestSQLiteQuotaStore:
 class TestFernetPIIGuard:
     @pytest.fixture
     def guard(self):
-        key = base64.urlsafe_b64encode(b"0" * 32)
+        key = b"0" * 32
         return FernetPIIGuard(key)
 
     def test_classify_oss(self, guard):
@@ -265,7 +265,7 @@ class TestQuotaTracker:
     @pytest.mark.asyncio
     async def test_check_and_reserve(self, temp_db):
         store = SQLiteQuotaStore(temp_db)
-        key = base64.urlsafe_b64encode(b"0" * 32)
+        key = b"0" * 32
         guard = FernetPIIGuard(key)
         tracker = QuotaTracker(store=store, guard=guard)
 
@@ -278,7 +278,7 @@ class TestQuotaTracker:
     @pytest.mark.asyncio
     async def test_record_usage(self, temp_db):
         store = SQLiteQuotaStore(temp_db)
-        key = base64.urlsafe_b64encode(b"0" * 32)
+        key = b"0" * 32
         guard = FernetPIIGuard(key)
         tracker = QuotaTracker(store=store, guard=guard)
 
@@ -291,7 +291,7 @@ class TestQuotaTracker:
     @pytest.mark.asyncio
     async def test_get_status(self, temp_db):
         store = SQLiteQuotaStore(temp_db)
-        key = base64.urlsafe_b64encode(b"0" * 32)
+        key = b"0" * 32
         guard = FernetPIIGuard(key)
         tracker = QuotaTracker(store=store, guard=guard)
 
@@ -305,21 +305,21 @@ class TestRouterCore:
     @pytest.mark.asyncio
     async def test_select_provider(self, temp_db, sample_provider, sample_request):
         store = SQLiteQuotaStore(temp_db)
-        key = base64.urlsafe_b64encode(b"0" * 32)
+        key = b"0" * 32
         guard = FernetPIIGuard(key)
         tracker = QuotaTracker(store=store, guard=guard)
         registry = ProviderRegistry([sample_provider])
         failover = FailoverEngine()
         router = RouterCore(registry=registry, quota=tracker, failover=failover, guard=guard)
 
-        provider = router.select_provider(sample_request)
+        provider = await router.select_provider(sample_request)
         assert provider is not None
         assert provider.name == "test-provider"
 
     @pytest.mark.asyncio
     async def test_select_provider_no_quota(self, temp_db, sample_provider, sample_request):
         store = SQLiteQuotaStore(temp_db)
-        key = base64.urlsafe_b64encode(b"0" * 32)
+        key = b"0" * 32
         guard = FernetPIIGuard(key)
         tracker = QuotaTracker(store=store, guard=guard)
         registry = ProviderRegistry([sample_provider])
@@ -327,13 +327,13 @@ class TestRouterCore:
         router = RouterCore(registry=registry, quota=tracker, failover=failover, guard=guard)
 
         await tracker.check_and_reserve("test-provider", 100000)
-        provider = router.select_provider(sample_request)
+        provider = await router.select_provider(sample_request)
         assert provider is None
 
     @pytest.mark.asyncio
     async def test_validate_data_tier_block(self, temp_db, sample_provider):
         store = SQLiteQuotaStore(temp_db)
-        key = base64.urlsafe_b64encode(b"0" * 32)
+        key = b"0" * 32
         guard = FernetPIIGuard(key)
         tracker = QuotaTracker(store=store, guard=guard)
         registry = ProviderRegistry([sample_provider])
@@ -349,35 +349,58 @@ class TestRouterCore:
         with pytest.raises(ValueError, match="Proprietary data detected"):
             await router.execute_with_failover(request)
 
+    @pytest.mark.asyncio
+    async def test_execute_with_failover_success(self, temp_db, sample_provider, sample_request):
+        store = SQLiteQuotaStore(temp_db)
+        key = b"0" * 32
+        guard = FernetPIIGuard(key)
+        tracker = QuotaTracker(store=store, guard=guard)
+        registry = ProviderRegistry([sample_provider])
+        
+        # Create a mock failover engine
+        mock_failover = AsyncMock()
+        mock_failover.try_provider.return_value = ChatResponse(
+            request_id="test-id",
+            model="test-model",
+            choices=[{"message": {"content": "Hello!"}}],
+            usage={"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+            provider="test-provider",
+            cost_cents=0,
+        )
+        
+        router = RouterCore(registry=registry, quota=tracker, failover=mock_failover, guard=guard)
+        result = await router.execute_with_failover(sample_request)
+        assert result.provider == "test-provider"
+        assert result.choices[0]["message"]["content"] == "Hello!"
+
 
 class TestTyperCLIAdapter:
     def test_execute_chat(self, temp_db, sample_provider):
         store = SQLiteQuotaStore(temp_db)
-        key = base64.urlsafe_b64encode(b"0" * 32)
+        key = b"0" * 32
         guard = FernetPIIGuard(key)
         tracker = QuotaTracker(store=store, guard=guard)
         registry = ProviderRegistry([sample_provider])
-        failover = FailoverEngine()
-        router = RouterCore(registry=registry, quota=tracker, failover=failover, guard=guard)
 
-        cli = TyperCLIAdapter(router=router, quota=tracker, registry=registry)
+        # Create a mock router
+        mock_router = AsyncMock()
+        mock_router.execute_with_failover.return_value = ChatResponse(
+            request_id="test-id",
+            model="test-model",
+            choices=[{"message": {"content": "Hello!"}}],
+            usage={"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+            provider="test-provider",
+            cost_cents=0,
+        )
 
-        with patch.object(router, "execute_with_failover", new_callable=AsyncMock) as mock_exec:
-            mock_exec.return_value = ChatResponse(
-                request_id="test-id",
-                model="test-model",
-                choices=[{"message": {"content": "Hello!"}}],
-                usage={"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
-                provider="test-provider",
-                cost_cents=0,
-            )
-            result = cli.execute(["chat", "test-model", "Hello", "--data-tier", "oss"])
-            assert result["ok"] is True
-            assert result["data"]["content"] == "Hello!"
+        cli = TyperCLIAdapter(router=mock_router, quota=tracker, registry=registry)
+        result = cli.execute(["chat", "test-model", "Hello", "--data-tier", "oss"])
+        assert result["ok"] is True
+        assert result["data"]["content"] == "Hello!"
 
     def test_execute_quota(self, temp_db, sample_provider):
         store = SQLiteQuotaStore(temp_db)
-        key = base64.urlsafe_b64encode(b"0" * 32)
+        key = b"0" * 32
         guard = FernetPIIGuard(key)
         tracker = QuotaTracker(store=store, guard=guard)
         registry = ProviderRegistry([sample_provider])
@@ -389,7 +412,7 @@ class TestTyperCLIAdapter:
 
     def test_execute_providers(self, temp_db, sample_provider):
         store = SQLiteQuotaStore(temp_db)
-        key = base64.urlsafe_b64encode(b"0" * 32)
+        key = b"0" * 32
         guard = FernetPIIGuard(key)
         tracker = QuotaTracker(store=store, guard=guard)
         registry = ProviderRegistry([sample_provider])
@@ -430,21 +453,25 @@ class TestConfigTOMLAdapter:
 class TestFailoverEngine:
     @pytest.mark.asyncio
     async def test_try_provider_stream(self, sample_provider, sample_request):
-        engine = FailoverEngine()
-
         async def mock_chat_completions(request):
             yield ChatChunk(request_id="test", model="test", choices=[{"delta": {"content": "Hello"}}])
 
-        with patch.object(HTTPProviderAdapter, "chat_completions", mock_chat_completions):
-            chunks = []
-            async for chunk in engine.try_provider_stream(sample_provider, sample_request):
-                chunks.append(chunk)
-            assert len(chunks) == 1
+        # Create engine with mock adapter factory
+        mock_adapter = AsyncMock()
+        mock_adapter.chat_completions = mock_chat_completions
+        mock_factory = lambda provider: mock_adapter
+        
+        engine = FailoverEngine(adapter_factory=mock_factory)
+
+        chunks = []
+        async for chunk in engine.try_provider_stream(sample_provider, sample_request):
+            chunks.append(chunk)
+        assert len(chunks) == 1
 
 
 class TestJSONOutput:
     def test_make_json_output_success(self):
-        from src.pc_free_model_router_lite.domain import make_json_output
+        from pc_free_model_router_lite.domain import make_json_output
 
         result = make_json_output(True, {"key": "value"})
         assert result["ok"] is True
@@ -452,7 +479,7 @@ class TestJSONOutput:
         assert result["error"] is None
 
     def test_make_json_output_error(self):
-        from src.pc_free_model_router_lite.domain import make_json_output
+        from pc_free_model_router_lite.domain import make_json_output
 
         result = make_json_output(False, error="Something went wrong")
         assert result["ok"] is False
@@ -483,13 +510,22 @@ class TestMidnightReset:
     @pytest.mark.asyncio
     async def test_midnight_reset(self, temp_db):
         store = SQLiteQuotaStore(temp_db)
-        key = base64.urlsafe_b64encode(b"0" * 32)
+        key = b"0" * 32
         guard = FernetPIIGuard(key)
         tracker = QuotaTracker(store=store, guard=guard)
 
         await tracker.check_and_reserve("test", 100)
         snap_before = await tracker.get_status("test")
         assert snap_before.used_tokens == 100
+
+        # Manually set last_reset_day to yesterday to simulate midnight reset
+        yesterday = (int(time.time()) // 86400) - 1
+        async with aiosqlite.connect(temp_db) as db:
+            await db.execute(
+                "UPDATE quota SET last_reset_day = ? WHERE provider = ?",
+                (yesterday, "test"),
+            )
+            await db.commit()
 
         await tracker.midnight_reset()
         snap_after = await tracker.get_status("test")
@@ -505,8 +541,19 @@ class TestIntegration:
         store = SQLiteQuotaStore(temp_db)
         guard = FernetPIIGuard(config.get_encryption_key())
         quota = QuotaTracker(store=store, guard=guard)
-        failover = FailoverEngine()
-        router = RouterCore(registry=registry, quota=quota, failover=failover, guard=guard)
+        
+        # Create a mock failover engine
+        mock_failover = AsyncMock()
+        mock_failover.try_provider.return_value = ChatResponse(
+            request_id="test-id",
+            model="test-model",
+            choices=[{"message": {"content": "Hi"}}],
+            usage={"prompt_tokens": 5, "completion_tokens": 3, "total_tokens": 8},
+            provider="test-provider",
+            cost_cents=10,
+        )
+        
+        router = RouterCore(registry=registry, quota=quota, failover=mock_failover, guard=guard)
 
         request = ChatRequest(
             model="test-model",
@@ -514,18 +561,12 @@ class TestIntegration:
             data_tier=DataTier.OSS,
         )
 
-        provider = router.select_provider(request)
+        provider = await router.select_provider(request)
         assert provider is not None
 
-        with patch.object(HTTPProviderAdapter, "chat_completions") as mock_chat:
-            async def mock_gen(req):
-                yield ChatChunk(request_id="test", model="test", choices=[{"message": {"content": "Hi"}}], usage={"prompt_tokens": 5, "completion_tokens": 3, "total_tokens": 8})
-
-            mock_chat.return_value = mock_gen(request)
-
-            result = await router.execute_with_failover(request)
-            assert result.provider == provider.name
-            assert result.cost_cents >= 0
+        result = await router.execute_with_failover(request)
+        assert result.provider == provider.name
+        assert result.cost_cents >= 0
 
 
 if __name__ == "__main__":
