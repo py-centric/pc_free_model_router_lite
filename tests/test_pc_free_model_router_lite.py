@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-import asyncio
 import base64
-import dataclasses
 import os
 import tempfile
 import time
+from dataclasses import replace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -112,7 +111,7 @@ class TestProvider:
 
     def test_provider_is_available_with_cooldown(self, sample_provider):
         future = int(time.time()) + 3600
-        provider_with_cooldown = dataclasses.replace(sample_provider, cooldown_until=future)
+        provider_with_cooldown = replace(sample_provider, cooldown_until=future)
         assert provider_with_cooldown.is_available() is False
 
     def test_provider_with_cooldown(self, sample_provider):

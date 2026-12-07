@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import dataclasses
 import enum
-import json
 import time
 import uuid
-from typing import Any, AsyncIterator, Literal, Protocol
+from collections.abc import AsyncIterator
+from typing import Any, Literal, Protocol
 
 from typing_extensions import TypedDict
 

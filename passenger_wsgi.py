@@ -7,7 +7,6 @@ from src.pc_free_model_router_lite.adapters import (
     ConfigTOMLAdapter,
     FailoverEngine,
     FernetPIIGuard,
-    HTTPProviderAdapter,
     ProviderRegistry,
     QuotaTracker,
     RouterCore,

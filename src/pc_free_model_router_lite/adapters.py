@@ -44,7 +44,6 @@ from .ports import (
     RouterCorePort,
 )
 
-
 MIDNIGHT_RESET_HOUR = 0
 MIDNIGHT_RESET_MINUTE = 0
 MIDNIGHT_RESET_SECOND = 0
@@ -637,7 +636,7 @@ class FastAPIAdapter(HTTPRequestPort):
             yield chunk
 
 
-from .domain import JSONOutput, CLICommandPort
+from .domain import CLICommandPort, JSONOutput
 
 
 @dataclass(frozen=True, slots=True)
