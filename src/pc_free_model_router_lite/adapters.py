@@ -435,11 +435,14 @@ class FailoverEngine(FailoverEnginePort):
         chunks = []
         usage = None
         model = request.model
-        async for chunk in adapter.chat_completions(request):
-            chunks.extend(chunk.choices)
-            if chunk.usage:
-                usage = chunk.usage
-                model = chunk.model
+        try:
+            async for chunk in adapter.chat_completions(request):
+                chunks.extend(chunk.choices)
+                if chunk.usage:
+                    usage = chunk.usage
+                    model = chunk.model
+        except Exception:
+            return None
 
         if not chunks:
             return None
