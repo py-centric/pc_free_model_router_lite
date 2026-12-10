@@ -6,18 +6,16 @@ from typing import Any
 
 import typer
 
-from .adapters import (
-    ConfigTOMLAdapter,
-    FailoverEngine,
-    FernetPIIGuard,
-    PlaywrightBrowserAdapter,
-    ProviderRegistry,
-    QuotaTracker,
-    RouterCore,
-    SQLiteQuotaStore,
-    TyperCLIAdapter,
-    WPRESTAdapter,
-)
+from .config_adapter import ConfigTOMLAdapter
+from .failover_engine import FailoverEngine
+from .pii_guard import FernetPIIGuard
+from .browser_adapter import PlaywrightBrowserAdapter
+from .registry import ProviderRegistry
+from .quota_tracker import QuotaTracker
+from .router_core import RouterCore
+from .quota_store import SQLiteQuotaStore
+from .cli_adapter import TyperCLIAdapter
+from .wp_adapter import WPRESTAdapter
 from .domain import DataTier
 
 app = typer.Typer(
@@ -196,7 +194,8 @@ def serve(
 
         if req.stream:
             async def stream_gen():
-                async for chunk in router.execute_stream_with_failover(chat_req):
+                stream = router.execute_stream_with_failover(chat_req)
+                async for chunk in stream:
                     yield f"data: {json.dumps({'id': chunk.request_id, 'object': 'chat.completion.chunk', 'model': chunk.model, 'choices': chunk.choices})}\n\n"
                 yield "data: [DONE]\n\n"
 

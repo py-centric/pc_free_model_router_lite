@@ -4,7 +4,7 @@ import dataclasses
 import enum
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
 from typing import Any, Literal, Protocol
 
 from typing_extensions import TypedDict
@@ -133,7 +133,7 @@ def make_json_output(ok: bool, data: Any = None, error: str | None = None) -> JS
 
 
 class ProviderPort(Protocol):
-    async def chat_completions(self, request: ChatRequest) -> AsyncIterator[ChatChunk]: ...
+    def chat_completions(self, request: ChatRequest) -> AsyncIterator[ChatChunk]: ...
 
     async def health_check(self) -> bool: ...
 

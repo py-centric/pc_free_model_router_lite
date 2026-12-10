@@ -1,19 +1,9 @@
 from __future__ import annotations
 
-from .adapters import (
-    ConfigTOMLAdapter,
-    FailoverEngine,
-    FernetPIIGuard,
-    HTTPProviderAdapter,
-    PlaywrightBrowserAdapter,
-    ProviderRegistry,
-    QuotaTracker,
-    RouterCore,
-    SQLiteQuotaStore,
-    TyperCLIAdapter,
-    WPRESTAdapter,
-)
+from .browser_adapter import PlaywrightBrowserAdapter
 from .cli import app, main
+from .cli_adapter import TyperCLIAdapter
+from .config_adapter import ConfigTOMLAdapter
 from .domain import (
     BrowserPort,
     ChatChunk,
@@ -34,17 +24,17 @@ from .domain import (
     WPApiPort,
     make_json_output,
 )
-from .ports import (
-    FailoverEnginePort,
-    HTTPRequestPort,
-    PIIGuardPort,
-    ProviderRegistryPort,
-    QuotaTrackerPort,
-    RouterCorePort,
-    ScrapeCommandPort,
-)
+from .failover_engine import FailoverEngine
+from .fastapi_adapter import FastAPIAdapter
+from .http_provider import HTTPProviderAdapter
+from .pii_guard import FernetPIIGuard
+from .quota_store import SQLiteQuotaStore
+from .quota_tracker import QuotaTracker
+from .registry import ProviderRegistry
+from .router_core import RouterCore
+from .wp_adapter import WPRESTAdapter
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "BrowserPort",
@@ -55,30 +45,24 @@ __all__ = [
     "ConfigTOMLAdapter",
     "DataTier",
     "FailoverEngine",
-    "FailoverEnginePort",
+    "FastAPIAdapter",
     "FernetPIIGuard",
     "HTTPProviderAdapter",
-    "HTTPRequestPort",
     "JSONOutput",
     "Message",
     "ModelCapability",
-    "PIIGuardPort",
     "PlaywrightBrowserAdapter",
     "Provider",
     "ProviderPort",
     "ProviderRegistry",
-    "ProviderRegistryPort",
     "ProviderTier",
     "QuotaSnapshot",
     "QuotaStorePort",
     "QuotaTracker",
-    "QuotaTrackerPort",
     "RouterCore",
-    "RouterCorePort",
-    "SQLiteQuotaStore",
-    "ScrapeCommandPort",
     "ScrapeJob",
     "ScrapeResult",
+    "SQLiteQuotaStore",
     "TyperCLIAdapter",
     "WPApiPort",
     "WPRESTAdapter",

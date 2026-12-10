@@ -2,7 +2,7 @@
 name = "pc_free_model_router_lite"
 layer = "layer1_core_platform"
 layer_code = "L1"
-version = "0.1.0"
+version = "1.0.0"
 engagement_tier = "internal-adjacent"
 license_posture = "osi-permissive"
 license = "MIT"
