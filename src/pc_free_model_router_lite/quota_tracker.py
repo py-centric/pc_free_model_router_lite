@@ -1,16 +1,11 @@
 from __future__ import annotations
 
-import asyncio
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 import aiosqlite
 
 from .domain import QuotaSnapshot
 from .ports import PIIGuardPort, QuotaStorePort, QuotaTrackerPort
-
-if TYPE_CHECKING:
-    from .quota_store import SQLiteQuotaStore
 
 
 @dataclass(frozen=True, slots=True)

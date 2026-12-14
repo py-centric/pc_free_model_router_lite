@@ -1,0 +1,7 @@
+{
+  "AC1": "Tier C OSS request routes to lowest-cost/free healthy provider and fails over on 429 cooldown",
+  "AC2": "Strict data-tier isolation: proprietary/client request NEVER routed to OSS-only/free provider",
+  "AC3": "Daily token quota & integer-cent cost budget enforcement ([INV-ZAR-CENTS])",
+  "AC4": "SQLite state/ledger persistence across router restart",
+  "AC5": "All-providers-exhausted graceful fail-closed error handling (without hitting external network)"
+}

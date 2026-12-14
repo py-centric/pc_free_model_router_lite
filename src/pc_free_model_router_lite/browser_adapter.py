@@ -1,15 +1,11 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import Any, TYPE_CHECKING
+from typing import Any
 
 from .domain import BrowserPort
 from .http_provider import _build_request, _fetch_response
-
-if TYPE_CHECKING:
-    from playwright.async_api import async_playwright  # type: ignore
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,7 +20,7 @@ class PlaywrightBrowserAdapter(BrowserPort):
         try:
             from playwright.async_api import async_playwright  # type: ignore
         except ImportError:
-            loop = asyncio.get_event_loop()
+            asyncio.get_event_loop()
             req = _build_request(url, {"User-Agent": "Mozilla/5.0"})
             status, body = await _fetch_response(req, 30)
             if status != 200:

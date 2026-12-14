@@ -10,18 +10,9 @@ from unittest.mock import AsyncMock, patch
 import aiosqlite
 import pytest
 
-from pc_free_model_router_lite.config_adapter import ConfigTOMLAdapter
-from pc_free_model_router_lite.failover_engine import FailoverEngine
-from pc_free_model_router_lite.fastapi_adapter import FastAPIAdapter
-from pc_free_model_router_lite.pii_guard import FernetPIIGuard
-from pc_free_model_router_lite.http_provider import HTTPProviderAdapter
 from pc_free_model_router_lite.browser_adapter import PlaywrightBrowserAdapter
-from pc_free_model_router_lite.registry import ProviderRegistry
-from pc_free_model_router_lite.quota_tracker import QuotaTracker
-from pc_free_model_router_lite.router_core import RouterCore
-from pc_free_model_router_lite.quota_store import SQLiteQuotaStore
 from pc_free_model_router_lite.cli_adapter import TyperCLIAdapter
-from pc_free_model_router_lite.wp_adapter import WPRESTAdapter
+from pc_free_model_router_lite.config_adapter import ConfigTOMLAdapter
 from pc_free_model_router_lite.domain import (
     ChatChunk,
     ChatRequest,
@@ -33,6 +24,15 @@ from pc_free_model_router_lite.domain import (
     ProviderTier,
     QuotaSnapshot,
 )
+from pc_free_model_router_lite.failover_engine import FailoverEngine
+from pc_free_model_router_lite.fastapi_adapter import FastAPIAdapter
+from pc_free_model_router_lite.http_provider import HTTPProviderAdapter
+from pc_free_model_router_lite.pii_guard import FernetPIIGuard
+from pc_free_model_router_lite.quota_store import SQLiteQuotaStore
+from pc_free_model_router_lite.quota_tracker import QuotaTracker
+from pc_free_model_router_lite.registry import ProviderRegistry
+from pc_free_model_router_lite.router_core import RouterCore
+from pc_free_model_router_lite.wp_adapter import WPRESTAdapter
 
 
 @pytest.fixture

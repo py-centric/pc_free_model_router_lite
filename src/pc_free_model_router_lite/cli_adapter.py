@@ -4,7 +4,17 @@ import asyncio
 from dataclasses import dataclass
 from typing import Any
 
-from .domain import BrowserPort, ChatRequest, CLICommandPort, DataTier, JSONOutput, Message, ScrapeJob, ScrapeResult, WPApiPort
+from .domain import (
+    BrowserPort,
+    ChatRequest,
+    CLICommandPort,
+    DataTier,
+    JSONOutput,
+    Message,
+    ScrapeJob,
+    ScrapeResult,
+    WPApiPort,
+)
 from .ports import ProviderRegistryPort, QuotaTrackerPort, RouterCorePort
 
 

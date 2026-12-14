@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import time
 from dataclasses import dataclass
 
@@ -17,6 +16,7 @@ from .domain import (
 @dataclass(frozen=True, slots=True)
 class SQLiteQuotaStore(QuotaStorePort):
     db_path: str
+    daily_limit: int = 100000
 
     async def _ensure_schema(self) -> None:
         async with aiosqlite.connect(self.db_path) as db:
@@ -26,13 +26,13 @@ class SQLiteQuotaStore(QuotaStorePort):
                     provider TEXT PRIMARY KEY,
                     used_tokens INTEGER NOT NULL DEFAULT 0,
                     cost_cents INTEGER NOT NULL DEFAULT 0,
-                    daily_limit INTEGER NOT NULL DEFAULT 100000,
+                    daily_limit INTEGER NOT NULL DEFAULT 0,
                     tier TEXT NOT NULL DEFAULT 'free',
                     data_tier TEXT NOT NULL DEFAULT 'oss',
                     cooldown_until INTEGER NOT NULL DEFAULT 0,
                     last_reset_day INTEGER NOT NULL DEFAULT 0
                 )
-                """
+            """
             )
             await db.commit()
 
@@ -45,7 +45,7 @@ class SQLiteQuotaStore(QuotaStorePort):
             ) as cursor:
                 row = await cursor.fetchone()
                 if not row:
-                    return 100000
+                    return self.daily_limit
                 used, limit, cooldown, last_reset = row
                 now = int(time.time())
                 if cooldown > now:
@@ -63,7 +63,7 @@ class SQLiteQuotaStore(QuotaStorePort):
             await db.execute(
                 """
                 INSERT INTO quota (provider, used_tokens, daily_limit, tier, data_tier, last_reset_day)
-                VALUES (?, ?, 100000, 'free', 'oss', ?)
+                VALUES (?, ?, ?, 'free', 'oss', ?)
                 ON CONFLICT(provider) DO UPDATE SET
                     used_tokens = used_tokens + ?,
                     last_reset_day = CASE
@@ -71,7 +71,7 @@ class SQLiteQuotaStore(QuotaStorePort):
                         ELSE last_reset_day
                     END
                 """,
-                (provider, tokens, self._current_day(), tokens, self._current_day(), self._current_day()),
+                (provider, tokens, self.daily_limit, self._current_day(), tokens, self._current_day(), self._current_day()),
             )
             await db.commit()
         return True
@@ -87,9 +87,9 @@ class SQLiteQuotaStore(QuotaStorePort):
                 if not row:
                     return QuotaSnapshot(
                         provider=provider,
-                        remaining_tokens=100000,
+                        remaining_tokens=self.daily_limit,
                         used_tokens=0,
-                        daily_limit=100000,
+                        daily_limit=self.daily_limit,
                         cost_cents=0,
                         tier=ProviderTier.FREE,
                         data_tier=DataTier.OSS,

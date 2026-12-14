@@ -2,14 +2,10 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import Any, TYPE_CHECKING
 
-from .domain import ChatChunk, ChatRequest, ChatResponse, Provider, ProviderPort
+from .domain import ChatChunk, ChatRequest, ChatResponse, Provider
 from .http_provider import HTTPProviderAdapter
 from .ports import FailoverEnginePort
-
-if TYPE_CHECKING:
-    from .http_provider import HTTPProviderAdapter
 
 
 @dataclass(frozen=True, slots=True)

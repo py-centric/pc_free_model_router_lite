@@ -5,7 +5,13 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
 from .domain import ChatChunk, ChatRequest, ChatResponse, Provider
-from .ports import FailoverEnginePort, PIIGuardPort, ProviderRegistryPort, QuotaTrackerPort, RouterCorePort
+from .ports import (
+    FailoverEnginePort,
+    PIIGuardPort,
+    ProviderRegistryPort,
+    QuotaTrackerPort,
+    RouterCorePort,
+)
 
 MIDNIGHT_RESET_HOUR = 0
 MIDNIGHT_RESET_MINUTE = 0

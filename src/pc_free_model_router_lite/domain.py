@@ -4,7 +4,7 @@ import dataclasses
 import enum
 import time
 import uuid
-from collections.abc import AsyncGenerator, AsyncIterator
+from collections.abc import AsyncIterator
 from typing import Any, Literal, Protocol
 
 from typing_extensions import TypedDict

@@ -15,7 +15,6 @@ from .domain import (
     Provider,
     ProviderPort,
 )
-from .quota_store import SQLiteQuotaStore
 
 
 def _validate_http_url(url: str) -> None:
