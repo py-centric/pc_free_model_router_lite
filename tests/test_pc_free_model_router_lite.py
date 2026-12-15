@@ -574,7 +574,12 @@ class TestIntegration:
 
 class TestHTTPProviderAdapter:
     @pytest.mark.asyncio
-    async def test_chat_completions_error(self, sample_provider, sample_request):
+    async def test_chat_completions_error(self, sample_provider, sample_request, monkeypatch):
+        import urllib.error
+        def mock_urlopen(req, timeout=None):
+            raise urllib.error.URLError("Connection refused")
+        monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+
         adapter = HTTPProviderAdapter(provider=sample_provider, timeout=1)
         chunks = []
         try:
@@ -584,7 +589,12 @@ class TestHTTPProviderAdapter:
             assert "Request failed" in str(e) or "Connection refused" in str(e)
 
     @pytest.mark.asyncio
-    async def test_health_check_false(self, sample_provider):
+    async def test_health_check_false(self, sample_provider, monkeypatch):
+        import urllib.error
+        def mock_urlopen(req, timeout=None):
+            raise urllib.error.URLError("Connection refused")
+        monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+
         adapter = HTTPProviderAdapter(provider=sample_provider, timeout=1)
         result = await adapter.health_check()
         assert result is False
@@ -1463,7 +1473,12 @@ daily_quota_tokens = 1000
 
 class TestHTTPProviderAdapterExtended:
     @pytest.mark.asyncio
-    async def test_chat_completions_http_error(self, sample_provider, sample_request):
+    async def test_chat_completions_http_error(self, sample_provider, sample_request, monkeypatch):
+        import urllib.error
+        def mock_urlopen(req, timeout=None):
+            raise urllib.error.URLError("Connection refused")
+        monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+
         adapter = HTTPProviderAdapter(provider=sample_provider, timeout=1)
         try:
             async for chunk in adapter.chat_completions(sample_request):
@@ -1472,7 +1487,12 @@ class TestHTTPProviderAdapterExtended:
             assert "Request failed" in str(e) or "Connection refused" in str(e)
 
     @pytest.mark.asyncio
-    async def test_health_check(self, sample_provider):
+    async def test_health_check(self, sample_provider, monkeypatch):
+        import urllib.error
+        def mock_urlopen(req, timeout=None):
+            raise urllib.error.URLError("Connection refused")
+        monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+
         adapter = HTTPProviderAdapter(provider=sample_provider, timeout=1)
         result = await adapter.health_check()
         assert result is False
