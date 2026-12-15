@@ -210,6 +210,15 @@ def serve(
             "usage": result.usage,
         }
 
+    @fastapi_app.get("/health")
+    async def health() -> dict[str, Any]:
+        providers = registry.list_all()
+        return {
+            "status": "ok",
+            "service": "pc_free_model_router_lite",
+            "provider_count": len(providers),
+        }
+
     @fastapi_app.get("/v1/models")
     async def list_models() -> dict[str, Any]:
         providers = registry.list_all()
