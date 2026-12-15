@@ -160,70 +160,11 @@ def serve(
     """Run the OpenAI-compatible HTTP server."""
     import uvicorn
 
+    from .fastapi_adapter import create_app
+
     cfg = _load_config(config)
     router, _, registry = _build_router(cfg)
-
-    from fastapi import FastAPI, Request
-    from fastapi.responses import StreamingResponse
-    from pydantic import BaseModel
-
-    class ChatCompletionRequest(BaseModel):
-        model: str
-        messages: list[dict[str, Any]]
-        max_tokens: int | None = None
-        temperature: float | None = None
-        top_p: float | None = None
-        stream: bool = False
-
-    fastapi_app = FastAPI(title="pc-free-router", version="0.1.0")
-
-    @fastapi_app.post("/v1/chat/completions")
-    async def chat_completions(req: ChatCompletionRequest, request: Request) -> Any:
-        from .domain import ChatRequest, Message
-
-        messages = [Message(role=m["role"], content=m["content"]) for m in req.messages]
-        chat_req = ChatRequest(
-            model=req.model,
-            messages=messages,
-            max_tokens=req.max_tokens,
-            temperature=req.temperature,
-            top_p=req.top_p,
-            stream=req.stream,
-            data_tier=DataTier.OSS,
-        )
-
-        if req.stream:
-            async def stream_gen():
-                stream = router.execute_stream_with_failover(chat_req)
-                async for chunk in stream:
-                    yield f"data: {json.dumps({'id': chunk.request_id, 'object': 'chat.completion.chunk', 'model': chunk.model, 'choices': chunk.choices})}\n\n"
-                yield "data: [DONE]\n\n"
-
-            return StreamingResponse(stream_gen(), media_type="text/event-stream")
-
-        result = await router.execute_with_failover(chat_req)
-        return {
-            "id": result.request_id,
-            "object": "chat.completion",
-            "model": result.model,
-            "choices": result.choices,
-            "usage": result.usage,
-        }
-
-    @fastapi_app.get("/health")
-    async def health() -> dict[str, Any]:
-        providers = registry.list_all()
-        return {
-            "status": "ok",
-            "service": "pc_free_model_router_lite",
-            "provider_count": len(providers),
-        }
-
-    @fastapi_app.get("/v1/models")
-    async def list_models() -> dict[str, Any]:
-        providers = registry.list_all()
-        return {"object": "list", "data": [{"id": p.name, "object": "model", "owned_by": p.name} for p in providers]}
-
+    fastapi_app = create_app(router=router, registry=registry)
     uvicorn.run(fastapi_app, host=host, port=port, log_level="info")
 
 

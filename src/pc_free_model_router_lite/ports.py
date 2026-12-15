@@ -7,6 +7,8 @@ from .domain import (
     ChatChunk,
     ChatRequest,
     ChatResponse,
+    EmbeddingRequest,
+    EmbeddingResponse,
     Provider,
     QuotaSnapshot,
     ScrapeJob,
@@ -18,6 +20,18 @@ class HTTPRequestPort(Protocol):
     async def handle_chat_completions(self, request: ChatRequest) -> ChatResponse: ...
 
     def handle_stream_chat(self, request: ChatRequest) -> AsyncIterator[ChatChunk]: ...
+
+    def handle_embeddings(self, request: EmbeddingRequest) -> EmbeddingResponse: ...
+
+
+class EmbeddingEnginePort(Protocol):
+    @property
+    def model_id(self) -> str: ...
+
+    @property
+    def dimensions(self) -> int: ...
+
+    def embed(self, texts: list[str]) -> list[list[float]]: ...
 
 
 class ScrapeCommandPort(Protocol):

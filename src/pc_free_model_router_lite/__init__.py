@@ -11,6 +11,8 @@ from .domain import (
     ChatResponse,
     ConfigPort,
     DataTier,
+    EmbeddingRequest,
+    EmbeddingResponse,
     JSONOutput,
     Message,
     ModelCapability,
@@ -24,8 +26,9 @@ from .domain import (
     WPApiPort,
     make_json_output,
 )
+from .embedding_engine import SovereignEmbeddingEngine
 from .failover_engine import FailoverEngine
-from .fastapi_adapter import FastAPIAdapter
+from .fastapi_adapter import FastAPIAdapter, create_app
 from .http_provider import HTTPProviderAdapter
 from .pii_guard import FernetPIIGuard
 from .quota_store import SQLiteQuotaStore
@@ -44,6 +47,8 @@ __all__ = [
     "ConfigPort",
     "ConfigTOMLAdapter",
     "DataTier",
+    "EmbeddingRequest",
+    "EmbeddingResponse",
     "FailoverEngine",
     "FastAPIAdapter",
     "FernetPIIGuard",
@@ -63,10 +68,12 @@ __all__ = [
     "SQLiteQuotaStore",
     "ScrapeJob",
     "ScrapeResult",
+    "SovereignEmbeddingEngine",
     "TyperCLIAdapter",
     "WPApiPort",
     "WPRESTAdapter",
     "app",
+    "create_app",
     "main",
     "make_json_output",
 ]

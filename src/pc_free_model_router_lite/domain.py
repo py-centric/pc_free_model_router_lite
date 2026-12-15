@@ -94,6 +94,25 @@ class ChatResponse:
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
+class EmbeddingRequest:
+    model: str
+    inputs: list[str]
+    encoding_format: str = "float"
+    request_id: str = dataclasses.field(default_factory=lambda: uuid.uuid4().hex)
+
+    def estimated_tokens(self) -> int:
+        return sum(max(len(text) // 4, 1) for text in self.inputs)
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class EmbeddingResponse:
+    request_id: str
+    model: str
+    embeddings: list[list[float]]
+    usage: dict[str, int]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
 class QuotaSnapshot:
     provider: str
     remaining_tokens: int

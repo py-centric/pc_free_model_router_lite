@@ -10,6 +10,7 @@ PyCentric minimal-dependency white-room subsystem: quota-aware multi-LLM failove
 - **Integer ZAR-cent cost tracking**: All monetary values stored as 64-bit integer cents
 - **UTC midnight cooldowns**: Automatic daily quota reset at midnight UTC
 - **OpenAI-compatible API**: Drop-in replacement for `/v1/chat/completions`
+- **Sovereign embeddings**: `POST /v1/embeddings` with a deterministic, zero-dependency, CPU-first 384-dim local backend (`sovereign-embed-384`, alias `bge-small-en-v1.5`). Works offline with zero downloads; optional `fastembed` ONNX upgrade when installed and cached locally (`uv sync --extra fastembed`)
 - **Site2CLI**: Convert any WordPress site into deterministic CLI interface
 - **Afrihost Passenger ready**: WSGI entry point for cPanel hosting (R0-R99/mo)
 - **Single binary**: PyInstaller `--onefile` (25-35 MB)
@@ -81,6 +82,24 @@ uv run pc-free-router serve --host 0.0.0.0 --port 8000
 # Production (Afrihost Passenger)
 # Deploy with passenger_wsgi.py
 ```
+
+### Embeddings
+
+`POST /v1/embeddings` accepts the OpenAI wire shape and runs fully offline by
+default (no model downloads, no network):
+
+```bash
+curl http://127.0.0.1:8173/v1/embeddings \
+  -H "Content-Type: application/json" \
+  -d '{"input": ["hello world", "sovereign embeddings"], "model": "sovereign-embed-384", "encoding_format": "float"}'
+```
+
+- Models: `sovereign-embed-384` (built-in default) and its alias `bge-small-en-v1.5`
+- Output: 384-dimensional L2-normalized float vectors, standard OpenAI response shape
+- `/health` and `/v1/models` advertise the `embeddings` capability
+- Optional ONNX path: install `fastembed` (`uv sync --extra fastembed`) and pre-cache
+  `BAAI/bge-small-en-v1.5`; the engine only uses it when the model is already on disk
+  and otherwise falls back to the local hashing backend
 
 ### Environment Variables
 
